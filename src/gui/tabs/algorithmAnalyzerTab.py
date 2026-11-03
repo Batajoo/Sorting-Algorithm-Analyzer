@@ -15,12 +15,20 @@ class AnalyzeTab(ttk.Frame):
     def __init__(self, parent):
         super().__init__(parent)
         self.algorthms = {
-            "Bubble Sort": bubbleSort,
-            "Insertion Sort": insertionSort,
-            "Selection Sort": selectionSort,
-            "Heap Sort": heapSort,
+            "Bubble Sort": {
+                 "algoFunc":bubbleSort,
+                 "state": tk.IntVar()},
+            "Insertion Sort": {
+                 "algoFunc":insertionSort,
+                 "state": tk.IntVar()},
+            "Selection Sort": {
+                 "algoFunc":selectionSort,
+                 "state": tk.IntVar()},
+            "Heap Sort": {
+                 "algoFunc":heapSort,
+                 "state": tk.IntVar()},
         }
-
+        self.scrollBarStatus = tk.IntVar()
         self.create_widgets()
 
 
@@ -35,6 +43,24 @@ class AnalyzeTab(ttk.Frame):
 
         ttk.Button(controls, text="Run Benchmark", command=self.run_benchmark).grid(row=0, column=2, sticky=tk.W, padx=5, pady=5)
 
+
+        self.bubbleSortCheckButton = ttk.Checkbutton(controls, text="Bubble Sort", variable=self.algorthms["Bubble Sort"]["state"], onvalue=1, offvalue=0)
+        self.insertionSortCheckButton = ttk.Checkbutton(controls, text="Insertion Sort", variable=self.algorthms["Insertion Sort"]["state"], onvalue=1, offvalue=0)
+        self.heapSortCheckButton = ttk.Checkbutton(controls, text="Heap Sort", variable=self.algorthms["Heap Sort"]["state"], onvalue=1, offvalue=0)
+        self.selectionSortCheckButton = ttk.Checkbutton(controls, text="Selection Sort", variable=self.algorthms["Selection Sort"]["state"], onvalue=1, offvalue=0)
+
+        #required button laytouting
+        self.bubbleSortCheckButton.grid(row=1, column=0, sticky=tk.W, padx=5, pady=5)
+        self.insertionSortCheckButton.grid(row=1, column=1, sticky=tk.W, padx=5, pady=5)
+        self.selectionSortCheckButton.grid(row=1, column=2, sticky=tk.W, padx=5, pady=5)
+        self.heapSortCheckButton.grid(row=1, column=3, sticky=tk.W, padx=5, pady=5)
+
+        graphOptions = ttk.LabelFrame(controls, text="Graph Options", padding=10)
+        graphOptions.grid(row=2, column=0, columnspan=4, sticky=tk.EW, padx=5, pady=5)
+        self.showIndividualGraphsCheckButton = ttk.Checkbutton(graphOptions, text="Show Individual Graphs", variable=self.scrollBarStatus, onvalue=1, offvalue=0)
+        self.showIndividualGraphsCheckButton.pack(fill=tk.X, padx=5, pady=5)
+
+
         # Graph Area
         graph_frame = ttk.Frame(self)
         graph_frame.pack(fill=tk.BOTH, expand=True, padx=10, pady=10)
@@ -48,12 +74,13 @@ class AnalyzeTab(ttk.Frame):
             sizeList = [int(x) for x in self.input_size_entry.get().split(',')]
             sizeList.sort()
 
-            timesList = []
-            for algo_name in list(self.algorthms):
-                algo_func = self.algorthms[algo_name]
-                timesList.append([algo_func(randomArrayGenerator(n)) for n in sizeList])
+            timesList, algoNameList = [], []
+            for algo_name, algo in self.algorthms.items():
+                if not algo["state"].get():
+                    continue
+                algoNameList.append(algo_name)
+                timesList.append([algo["algoFunc"](randomArrayGenerator(n)) for n in sizeList])
 
-            algoNameList = list(self.algorthms.keys())
             plot_graph(self.fig, self.canvas, algoNameList, sizeList, timesList)
 
         except ValueError:
