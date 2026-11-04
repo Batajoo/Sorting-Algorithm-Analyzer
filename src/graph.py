@@ -10,6 +10,7 @@ def plot_graph(fig, canvas, algoNameList, plotListX:list, plotListY:list[list], 
         
     ax.set_xlabel('input size (n)')
     ax.set_ylabel('time taken (ms)')
+    
     if len(algoNameList) > 1:
         ax.legend()
    

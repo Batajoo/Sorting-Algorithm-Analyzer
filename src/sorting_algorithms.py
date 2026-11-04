@@ -1,10 +1,88 @@
 import time
 
-def mergeSort():
-    pass
+def merge(arr, left, mid, right):
+    n1 = mid - left + 1
+    n2 = right - mid
 
-def quickSort():
-    pass
+    # Create temp arrays
+    L = [0] * n1
+    R = [0] * n2
+
+    # Copy data to temp arrays L[] and R[]
+    for i in range(n1):
+        L[i] = arr[left + i]
+    for j in range(n2):
+        R[j] = arr[mid + 1 + j]
+        
+    i = 0  
+    j = 0  
+    k = left  
+
+    # Merge the temp arrays back
+    # into arr[left..right]
+    while i < n1 and j < n2:
+        if L[i] <= R[j]:
+            arr[k] = L[i]
+            i += 1
+        else:
+            arr[k] = R[j]
+            j += 1
+        k += 1
+
+    # Copy the remaining elements of L[],
+    # if there are any
+    while i < n1:
+        arr[k] = L[i]
+        i += 1
+        k += 1
+
+    # Copy the remaining elements of R[], 
+    # if there are any
+    while j < n2:
+        arr[k] = R[j]
+        j += 1
+        k += 1
+
+def mergeSortAlgo(arr, left, right):
+    if left < right:
+        mid = (left + right) // 2
+
+        mergeSortAlgo(arr, left, mid)
+        mergeSortAlgo(arr, mid + 1, right)
+        merge(arr, left, mid, right)
+
+
+def mergeSortWithTimer(arr):
+    start = time.perf_counter()
+    mergeSortAlgo(arr, 0, len(arr) - 1)
+    end = time.perf_counter()
+    return (end - start) * 1000
+
+
+def partition(array, low, high):
+    pivot = array[high]
+    i = low - 1
+    for j in range(low, high):
+        if array[j] <= pivot:
+            i += 1
+            array[i], array[j] = array[j], array[i]
+    array[i + 1], array[high] = array[high], array[i + 1]
+    return i + 1
+
+
+def quickSortAlgo(array, low, high):
+    if low < high:
+        partition_index = partition(array, low, high)
+        quickSortAlgo(array, low, partition_index - 1)
+        quickSortAlgo(array, partition_index + 1, high)
+
+
+def quickSortWithTimer(arr):
+    start = time.perf_counter()
+    quickSortAlgo(arr, 0, len(arr) - 1)
+    end = time.perf_counter()
+    return (end - start) * 1000
+
 
 def bubbleSort(arr):
     n = len(arr)

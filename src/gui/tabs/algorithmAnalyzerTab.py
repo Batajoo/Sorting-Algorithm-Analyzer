@@ -1,11 +1,11 @@
 import tkinter as tk
 from tkinter import messagebox, ttk
 
-from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
+from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg, NavigationToolbar2Tk
 from matplotlib.figure import Figure
 
 from src.graph import plot_graph
-from src.sorting_algorithms import bubbleSort, insertionSort, selectionSort, heapSort
+from src.sorting_algorithms import bubbleSort, insertionSort, selectionSort, heapSort, mergeSortWithTimer, quickSortWithTimer
 from src.randomArrayGenerator import randomArrayGenerator
 
 
@@ -27,6 +27,12 @@ class AnalyzeTab(ttk.Frame):
             "Heap Sort": {
                  "algoFunc":heapSort,
                  "state": tk.IntVar()},
+            "Merge Sort": {
+                 "algoFunc":mergeSortWithTimer,
+                 "state": tk.IntVar()},
+            "Quick Sort": {
+                 "algoFunc":quickSortWithTimer,
+                 "state": tk.IntVar()},
         }
         self.scrollBarStatus = tk.IntVar()
         self.individualCanvasGraphsList = []
@@ -38,28 +44,36 @@ class AnalyzeTab(ttk.Frame):
         controls = ttk.LabelFrame(self, text="Benchmark Controls", padding=10)
         controls.pack(fill=tk.X, padx=10, pady=10)
 
-        ttk.Label(controls, text="Input Sizes (comma-separated):").grid(row=0, column=0, sticky=tk.W, padx=5, pady=5)
-        self.input_size_entry = ttk.Entry(controls)
+        inputRow = ttk.Frame(controls)
+        inputRow.grid(row=0, column=0, columnspan=6, sticky=tk.W)
+        ttk.Label(inputRow, text="Input Sizes (comma-separated):").grid(row=0, column=0, sticky=tk.W, padx=5, pady=5)
+        self.input_size_entry = ttk.Entry(inputRow)
         self.input_size_entry.grid(row=0, column=1, sticky=tk.W, padx=5, pady=5)
-        self.input_size_entry.insert(0, ','.join(map(str, AnalyzeTab.DEFAULT_INPUT_SIZES)))       
+        self.input_size_entry.insert(0, ','.join(map(str, AnalyzeTab.DEFAULT_INPUT_SIZES)))  
 
-        self.bubbleSortCheckButton = ttk.Checkbutton(controls, text="Bubble Sort", variable=self.algorthms["Bubble Sort"]["state"], onvalue=1, offvalue=0)
-        self.insertionSortCheckButton = ttk.Checkbutton(controls, text="Insertion Sort", variable=self.algorthms["Insertion Sort"]["state"], onvalue=1, offvalue=0)
-        self.heapSortCheckButton = ttk.Checkbutton(controls, text="Heap Sort", variable=self.algorthms["Heap Sort"]["state"], onvalue=1, offvalue=0)
-        self.selectionSortCheckButton = ttk.Checkbutton(controls, text="Selection Sort", variable=self.algorthms["Selection Sort"]["state"], onvalue=1, offvalue=0)
+        selectAlgorithmsRow = ttk.LabelFrame(controls, text="Select Algorithms", padding=10)
+        selectAlgorithmsRow.grid(row=1, column=0, columnspan=6, sticky=tk.W)
 
+        self.bubbleSortCheckButton = ttk.Checkbutton(selectAlgorithmsRow, text="Bubble Sort", variable=self.algorthms["Bubble Sort"]["state"], onvalue=1, offvalue=0)
+        self.insertionSortCheckButton = ttk.Checkbutton(selectAlgorithmsRow, text="Insertion Sort", variable=self.algorthms["Insertion Sort"]["state"], onvalue=1, offvalue=0)
+        self.heapSortCheckButton = ttk.Checkbutton(selectAlgorithmsRow, text="Heap Sort", variable=self.algorthms["Heap Sort"]["state"], onvalue=1, offvalue=0)
+        self.selectionSortCheckButton = ttk.Checkbutton(selectAlgorithmsRow, text="Selection Sort", variable=self.algorthms["Selection Sort"]["state"], onvalue=1, offvalue=0)
+        self.mergeSortCheckButton = ttk.Checkbutton(selectAlgorithmsRow, text="Merge Sort", variable=self.algorthms["Merge Sort"]["state"], onvalue=1, offvalue=0)
+        self.quickSortCheckButton = ttk.Checkbutton(selectAlgorithmsRow, text="Quick Sort", variable=self.algorthms["Quick Sort"]["state"], onvalue=1, offvalue=0)
         #required button laytouting
         self.bubbleSortCheckButton.grid(row=1, column=0, sticky=tk.W, padx=5, pady=5)
         self.insertionSortCheckButton.grid(row=1, column=1, sticky=tk.W, padx=5, pady=5)
         self.selectionSortCheckButton.grid(row=1, column=2, sticky=tk.W, padx=5, pady=5)
         self.heapSortCheckButton.grid(row=1, column=3, sticky=tk.W, padx=5, pady=5)
+        self.mergeSortCheckButton.grid(row=1, column=4, sticky=tk.W, padx=5, pady=5)
+        self.quickSortCheckButton.grid(row=1, column=5, sticky=tk.W, padx=5, pady=5)
 
         graphOptions = ttk.LabelFrame(controls, text="Graph Options", padding=10)
-        graphOptions.grid(row=2, column=0, columnspan=4, sticky=tk.EW, padx=5, pady=5)
+        graphOptions.grid(row=2, column=0, columnspan=6, sticky=tk.EW, padx=5, pady=5)
         self.showIndividualGraphsCheckButton = ttk.Checkbutton(graphOptions, text="Show Individual Graphs", variable=self.scrollBarStatus, onvalue=1, offvalue=0)
         self.showIndividualGraphsCheckButton.pack(fill=tk.X, padx=5, pady=5)
 
-        ttk.Button(controls, text="Start Benchmark", command=self.run_benchmark).grid(row=3, column=0, columnspan=4, pady=10)
+        ttk.Button(controls, text="Start Benchmark", command=self.run_benchmark).grid(row=3, column=0, columnspan=6, pady=10)
         
         
         # Graph Area
@@ -73,6 +87,7 @@ class AnalyzeTab(ttk.Frame):
 
         self.fig = Figure(figsize=(6, 4))
         self.canvas = FigureCanvasTkAgg(self.fig, master=leftFrame)
+        NavigationToolbar2Tk(self.canvas, leftFrame)
         self.canvas.get_tk_widget().pack(fill=tk.BOTH, expand=True)
 
         #Right graph ScrollBar: This is the individual graphs (scrollable)
@@ -119,7 +134,15 @@ class AnalyzeTab(ttk.Frame):
                 if not algo["state"].get():
                     continue
                 algoNameList.append(algo_name)
-                timesList.append([algo["algoFunc"](randomArrayGenerator(n)) for n in sizeList])
+                
+                algoTimes = []
+                for n in sizeList:
+                    minTimesListOfFiveRound = float('inf')
+                    for _ in range(3):
+                        times = algo["algoFunc"](randomArrayGenerator(n))
+                        minTimesListOfFiveRound = min(minTimesListOfFiveRound, times)
+                    algoTimes.append(minTimesListOfFiveRound)
+                timesList.append(algoTimes)
 
             # check if any algorithms were selected or not: if not selected then show an error message
             if not self.algorthms:
@@ -137,7 +160,12 @@ class AnalyzeTab(ttk.Frame):
                 for i, algo_name in enumerate(algoNameList):
 
                     fig = Figure(figsize=(5, 4), dpi=100)
-                    canvas = FigureCanvasTkAgg(fig, master=self.graphFrame)
+
+                    graphBox = ttk.Frame(self.graphFrame)
+                    graphBox.pack(fill=tk.BOTH, expand=True, pady=15)
+                    canvas = FigureCanvasTkAgg(fig, master=graphBox)
+                    NavigationToolbar2Tk(canvas, graphBox)
+
 
                     plot_graph(fig, canvas, [algo_name], sizeList, [timesList[i]], f"{algo_name} Performance")
                     graph_widget = canvas.get_tk_widget()
