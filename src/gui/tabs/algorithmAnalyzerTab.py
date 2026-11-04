@@ -10,7 +10,7 @@ from src.randomArrayGenerator import randomArrayGenerator
 
 
 class AnalyzeTab(ttk.Frame):
-    DEFAULT_INPUT_SIZES = [10, 50, 70, 100, 250, 500, 750, 1000, 2000, 3000, 4000]
+    DEFAULT_INPUT_SIZES = [10, 50, 100, 250, 350, 500, 750, 1000, 1250, 1750, 2000, 3450, 3790, 4100, 4800, 6400]
 
     def __init__(self, parent):
         super().__init__(parent)
@@ -29,6 +29,8 @@ class AnalyzeTab(ttk.Frame):
                  "state": tk.IntVar()},
         }
         self.scrollBarStatus = tk.IntVar()
+        self.individualCanvasGraphsList = []
+        self.graphWindowList = []
         self.create_widgets()
 
 
@@ -40,9 +42,6 @@ class AnalyzeTab(ttk.Frame):
         self.input_size_entry = ttk.Entry(controls)
         self.input_size_entry.grid(row=0, column=1, sticky=tk.W, padx=5, pady=5)
         self.input_size_entry.insert(0, ','.join(map(str, AnalyzeTab.DEFAULT_INPUT_SIZES)))       
-
-        ttk.Button(controls, text="Run Benchmark", command=self.run_benchmark).grid(row=0, column=2, sticky=tk.W, padx=5, pady=5)
-
 
         self.bubbleSortCheckButton = ttk.Checkbutton(controls, text="Bubble Sort", variable=self.algorthms["Bubble Sort"]["state"], onvalue=1, offvalue=0)
         self.insertionSortCheckButton = ttk.Checkbutton(controls, text="Insertion Sort", variable=self.algorthms["Insertion Sort"]["state"], onvalue=1, offvalue=0)
@@ -60,19 +59,60 @@ class AnalyzeTab(ttk.Frame):
         self.showIndividualGraphsCheckButton = ttk.Checkbutton(graphOptions, text="Show Individual Graphs", variable=self.scrollBarStatus, onvalue=1, offvalue=0)
         self.showIndividualGraphsCheckButton.pack(fill=tk.X, padx=5, pady=5)
 
-
+        ttk.Button(controls, text="Start Benchmark", command=self.run_benchmark).grid(row=3, column=0, columnspan=4, pady=10)
+        
+        
         # Graph Area
-        graph_frame = ttk.Frame(self)
-        graph_frame.pack(fill=tk.BOTH, expand=True, padx=10, pady=10)
+
+        graphArea = ttk.Frame(self)
+        graphArea.pack(fill=tk.BOTH, expand=True, padx=10, pady=10)
+
+        #Left graph: This is the main comparison graph (not scrollable)
+        leftFrame = ttk.LabelFrame(graphArea, text="Main Comparison Graph", padding=10)
+        leftFrame.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
+
         self.fig = Figure(figsize=(6, 4))
-        self.canvas = FigureCanvasTkAgg(self.fig, master=graph_frame)
+        self.canvas = FigureCanvasTkAgg(self.fig, master=leftFrame)
         self.canvas.get_tk_widget().pack(fill=tk.BOTH, expand=True)
 
+        #Right graph ScrollBar: This is the individual graphs (scrollable)
+        rightFrame = ttk.LabelFrame(graphArea, text="Individual Graphs", padding=10)
+        rightFrame.pack(side=tk.RIGHT, fill=tk.BOTH, expand=True)
 
+        self.graphCanvas = tk.Canvas(rightFrame, yscrollincrement=3)
+        self.individualGraphsScrollBar = ttk.Scrollbar(rightFrame, orient=tk.VERTICAL, command=self.graphCanvas.yview)
+        self.graphCanvas.configure(yscrollcommand=self.individualGraphsScrollBar.set)
+
+        self.individualGraphsScrollBar.pack(side=tk.RIGHT, fill=tk.Y)
+        self.graphCanvas.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
+        
+
+        self.graphFrame = ttk.Frame(self.graphCanvas)
+        frameWindow = self.graphCanvas.create_window((0, 0), window=self.graphFrame, anchor="nw")
+        self.graphFrame.bind("<Configure>", lambda event: self.graphCanvas.configure(scrollregion=self.graphCanvas.bbox("all")))
+        self.graphCanvas.bind("<Configure>", lambda event: self.graphCanvas.itemconfigure(frameWindow, width=event.width))
+        
+
+    def clear_individual_graphs(self):
+        for widget in self.graphFrame.winfo_children():
+            widget.destroy()
+        
+
+        
     def run_benchmark(self):
-        try: 
-            sizeList = [int(x) for x in self.input_size_entry.get().split(',')]
-            sizeList.sort()
+        try:
+            try: 
+                sizeList = [int(x) for x in self.input_size_entry.get().split(',')]
+                sizeList.sort()
+    
+            except ValueError:
+                    messagebox.showerror("Invalid Input", "Please enter valid integers separated by commas.")
+                    return
+
+            # Remove individual graphs from previous runs
+            self.clear_individual_graphs()
+            
+            # Run selected algorithms
 
             timesList, algoNameList = [], []
             for algo_name, algo in self.algorthms.items():
@@ -81,11 +121,30 @@ class AnalyzeTab(ttk.Frame):
                 algoNameList.append(algo_name)
                 timesList.append([algo["algoFunc"](randomArrayGenerator(n)) for n in sizeList])
 
-            plot_graph(self.fig, self.canvas, algoNameList, sizeList, timesList)
-
-        except ValueError:
-                messagebox.showerror("Invalid Input", "Please enter valid integers separated by commas.")
+            # check if any algorithms were selected or not: if not selected then show an error message
+            if not self.algorthms:
+                self.fig.clear()
+                self.canvas.draw()
+                messagebox.showerror("No Algorithms Selected", "Please select at least one algorithm to run the benchmark.")
                 return
 
+            # Plot the main graph which is placed on the left
+            plot_graph(self.fig, self.canvas, algoNameList, sizeList, timesList, "Sorting Algorithm Performance")
+
+            # Check if the show individual graphs option is enabled: if enabled then plot the individual graphs
+            if self.scrollBarStatus.get():
+
+                for i, algo_name in enumerate(algoNameList):
+
+                    fig = Figure(figsize=(5, 4), dpi=100)
+                    canvas = FigureCanvasTkAgg(fig, master=self.graphFrame)
+
+                    plot_graph(fig, canvas, [algo_name], sizeList, [timesList[i]], f"{algo_name} Performance")
+                    graph_widget = canvas.get_tk_widget()
+                    graph_widget.pack(fill=tk.BOTH, expand=True, padx=5, pady=5)
 
 
+
+            
+        except Exception as e:
+            messagebox.showerror("Error", f"An error occurred while running the benchmark: {e}")
