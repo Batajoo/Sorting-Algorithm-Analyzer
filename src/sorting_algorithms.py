@@ -1,3 +1,4 @@
+import random
 import time
 
 def merge(arr, left, mid, right):
@@ -59,8 +60,17 @@ def mergeSortWithTimer(arr):
     return (end - start) * 1000
 
 
-def partition(array, low, high):
-    array[(low + high) // 2], array[high] = array[high], array[(low + high) // 2]
+def partition(array, low, high, pivotType="middle"):
+    # Move the chosen pivot to the end, then partition around it
+    if pivotType == "first":
+        pivotIndex = low
+    elif pivotType == "last":
+        pivotIndex = high
+    elif pivotType == "random":
+        pivotIndex = random.randint(low, high)
+    else:
+        pivotIndex = (low + high) // 2
+    array[pivotIndex], array[high] = array[high], array[pivotIndex]
     pivot = array[high]
     i = low - 1
     for j in range(low, high):
@@ -71,16 +81,21 @@ def partition(array, low, high):
     return i + 1
 
 
-def quickSortAlgo(array, low, high):
-    if low < high:
-        partition_index = partition(array, low, high)
-        quickSortAlgo(array, low, partition_index - 1)
-        quickSortAlgo(array, partition_index + 1, high)
+def quickSortAlgo(array, low, high, pivotType="middle"):
+    # Recurse on the smaller side, loop on the larger: keeps recursion depth O(log n)
+    while low < high:
+        partition_index = partition(array, low, high, pivotType)
+        if partition_index - low < high - partition_index:
+            quickSortAlgo(array, low, partition_index - 1, pivotType)
+            low = partition_index + 1
+        else:
+            quickSortAlgo(array, partition_index + 1, high, pivotType)
+            high = partition_index - 1
 
 
-def quickSortWithTimer(arr):
+def quickSortWithTimer(arr, pivotType="middle"):
     start = time.perf_counter()
-    quickSortAlgo(arr, 0, len(arr) - 1)
+    quickSortAlgo(arr, 0, len(arr) - 1, pivotType)
     end = time.perf_counter()
     return (end - start) * 1000
 

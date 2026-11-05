@@ -40,11 +40,24 @@ class AnalyzeTab(ttk.Frame):
         self.graphWindowList = []
         self.arrayType = tk.StringVar(value="random")
         self.lastResults = None  # (sizeList, algoNameList, timesList) from the latest benchmark
+        self.pivotTypes = {
+            "First": tk.IntVar(),
+            "Last": tk.IntVar(),
+            "Middle": tk.IntVar(value=1),
+            "Random": tk.IntVar(),
+        }
         self.create_widgets()
 
 
     def create_widgets(self):
-        controls = ttk.LabelFrame(self, text="Benchmark Controls", padding=10)
+        # The macOS theme ignores border settings, so borrow clam's border element for a visible box style
+        style = ttk.Style()
+        if "Card.border" not in style.element_names():
+            style.element_create("Card.border", "from", "clam", "Labelframe.border")
+        style.layout("Card.TLabelframe", [("Card.border", {"sticky": "nswe"})])
+        style.configure("Card.TLabelframe", bordercolor="#7a7a7a", lightcolor="#7a7a7a", darkcolor="#7a7a7a", relief="solid", borderwidth=1)
+
+        controls = ttk.LabelFrame(self, text="Benchmark Controls", padding=10, style="Card.TLabelframe")
         controls.pack(fill=tk.X, padx=10, pady=10)
 
         inputRow = ttk.Frame(controls)
@@ -54,15 +67,15 @@ class AnalyzeTab(ttk.Frame):
         self.input_size_entry.grid(row=0, column=1, sticky=tk.W, padx=5, pady=5)
         self.input_size_entry.insert(0, ','.join(map(str, AnalyzeTab.DEFAULT_INPUT_SIZES)))  
 
-        selectAlgorithmsRow = ttk.LabelFrame(controls, text="Select Algorithms", padding=10)
+        selectAlgorithmsRow = ttk.LabelFrame(controls, text="Select Algorithms", padding=10, style="Card.TLabelframe")
         selectAlgorithmsRow.grid(row=1, column=0, columnspan=6, sticky=tk.W)
 
         # Right side of the controls: array type and graph options stacked
         rightOptions = ttk.Frame(controls)
-        rightOptions.grid(row=0, column=6, rowspan=3, sticky=tk.NE, padx=5)
+        rightOptions.grid(row=0, column=6, rowspan=4, sticky=tk.NE, padx=5)
         controls.columnconfigure(6, weight=1)
 
-        arrayTypeLabelFrame = ttk.LabelFrame(rightOptions, text="Array Type", padding=10)
+        arrayTypeLabelFrame = ttk.LabelFrame(rightOptions, text="Array Type", padding=10, style="Card.TLabelframe")
         arrayTypeLabelFrame.pack(fill=tk.X, padx=5, pady=5)
         self.randomArrayRadioButton = ttk.Radiobutton(arrayTypeLabelFrame, text="Random", variable=self.arrayType, value="random")
         self.sortedArrayRadioButton = ttk.Radiobutton(arrayTypeLabelFrame, text="Sorted", variable=self.arrayType, value="sorted")
@@ -77,7 +90,7 @@ class AnalyzeTab(ttk.Frame):
         self.heapSortCheckButton = ttk.Checkbutton(selectAlgorithmsRow, text="Heap Sort", variable=self.algorthms["Heap Sort"]["state"], onvalue=1, offvalue=0)
         self.selectionSortCheckButton = ttk.Checkbutton(selectAlgorithmsRow, text="Selection Sort", variable=self.algorthms["Selection Sort"]["state"], onvalue=1, offvalue=0)
         self.mergeSortCheckButton = ttk.Checkbutton(selectAlgorithmsRow, text="Merge Sort", variable=self.algorthms["Merge Sort"]["state"], onvalue=1, offvalue=0)
-        self.quickSortCheckButton = ttk.Checkbutton(selectAlgorithmsRow, text="Quick Sort", variable=self.algorthms["Quick Sort"]["state"], onvalue=1, offvalue=0)
+        self.quickSortCheckButton = ttk.Checkbutton(selectAlgorithmsRow, text="Quick Sort", variable=self.algorthms["Quick Sort"]["state"], onvalue=1, offvalue=0, command=self.toggle_pivot_frame)
         #required button laytouting
         self.bubbleSortCheckButton.grid(row=1, column=0, sticky=tk.W, padx=5, pady=5)
         self.insertionSortCheckButton.grid(row=1, column=1, sticky=tk.W, padx=5, pady=5)
@@ -86,7 +99,14 @@ class AnalyzeTab(ttk.Frame):
         self.mergeSortCheckButton.grid(row=1, column=4, sticky=tk.W, padx=5, pady=5)
         self.quickSortCheckButton.grid(row=1, column=5, sticky=tk.W, padx=5, pady=5)
 
-        graphOptions = ttk.LabelFrame(rightOptions, text="Graph Options", padding=10)
+        # Pivot choices for quick sort: only visible while Quick Sort is checked
+        self.pivotFrame = ttk.LabelFrame(controls, text="Quick Sort Pivot", padding=10, style="Card.TLabelframe")
+        self.pivotFrame.grid(row=2, column=0, columnspan=6, sticky=tk.W, padx=5, pady=5)
+        for column, (pivotName, pivotVar) in enumerate(self.pivotTypes.items()):
+            ttk.Checkbutton(self.pivotFrame, text=pivotName, variable=pivotVar, onvalue=1, offvalue=0).grid(row=0, column=column, sticky=tk.W, padx=5, pady=5)
+        self.pivotFrame.grid_remove()
+
+        graphOptions = ttk.LabelFrame(rightOptions, text="Graph Options", padding=10, style="Card.TLabelframe")
         graphOptions.pack(fill=tk.X, padx=5, pady=5)
         self.showIndividualGraphsCheckButton = ttk.Checkbutton(graphOptions, text="Show Individual Graphs", variable=self.scrollBarStatus, onvalue=1, offvalue=0)
         self.showIndividualGraphsCheckButton.pack(fill=tk.X, padx=5, pady=5)
@@ -101,7 +121,7 @@ class AnalyzeTab(ttk.Frame):
         graphArea.pack(fill=tk.BOTH, expand=True, padx=10, pady=10)
 
         #Left graph: This is the main comparison graph (not scrollable)
-        leftFrame = ttk.LabelFrame(graphArea, text="Main Comparison Graph", padding=10)
+        leftFrame = ttk.LabelFrame(graphArea, text="Main Comparison Graph", padding=10, style="Card.TLabelframe")
         leftFrame.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
 
         self.fig = Figure(figsize=(6, 4))
@@ -110,7 +130,7 @@ class AnalyzeTab(ttk.Frame):
         self.canvas.get_tk_widget().pack(fill=tk.BOTH, expand=True)
 
         #Right graph ScrollBar: This is the individual graphs (scrollable)
-        rightFrame = ttk.LabelFrame(graphArea, text="Individual Graphs", padding=10)
+        rightFrame = ttk.LabelFrame(graphArea, text="Individual Graphs", padding=10, style="Card.TLabelframe")
         rightFrame.pack(side=tk.RIGHT, fill=tk.BOTH, expand=True)
 
         self.graphCanvas = tk.Canvas(rightFrame, yscrollincrement=3)
@@ -126,6 +146,12 @@ class AnalyzeTab(ttk.Frame):
         self.graphFrame.bind("<Configure>", lambda event: self.graphCanvas.configure(scrollregion=self.graphCanvas.bbox("all")))
         self.graphCanvas.bind("<Configure>", lambda event: self.graphCanvas.itemconfigure(frameWindow, width=event.width))
         
+
+    def toggle_pivot_frame(self):
+        if self.algorthms["Quick Sort"]["state"].get():
+            self.pivotFrame.grid()
+        else:
+            self.pivotFrame.grid_remove()
 
     def clear_individual_graphs(self):
         for widget in self.graphFrame.winfo_children():
@@ -148,20 +174,33 @@ class AnalyzeTab(ttk.Frame):
             
             # Run selected algorithms
 
-            timesList, algoNameList = [], []
+            # Build the list of (name, sort function) to run; quick sort gets one entry per checked pivot
+            runList = []
             for algo_name, algo in self.algorthms.items():
                 if not algo["state"].get():
                     continue
+                if algo_name == "Quick Sort":
+                    selectedPivots = [pivot for pivot, var in self.pivotTypes.items() if var.get()]
+                    if not selectedPivots:
+                        messagebox.showerror("No Pivot Selected", "Please select at least one pivot type for Quick Sort.")
+                        return
+                    for pivot in selectedPivots:
+                        runList.append((f"Quick Sort ({pivot})", lambda arr, p=pivot.lower(): quickSortWithTimer(arr, p)))
+                else:
+                    runList.append((algo_name, algo["algoFunc"]))
+
+            timesList, algoNameList = [], []
+            for algo_name, algoFunc in runList:
                 algoNameList.append(algo_name)
-                
+
                 algoTimes = []
                 for n in sizeList:
-                    times = algo["algoFunc"](generateArray(n, self.arrayType.get()))
+                    times = algoFunc(generateArray(n, self.arrayType.get()))
                     algoTimes.append(times)
                 timesList.append(algoTimes)
 
             # check if any algorithms were selected or not: if not selected then show an error message
-            if not self.algorthms:
+            if not algoNameList:
                 self.fig.clear()
                 self.canvas.draw()
                 messagebox.showerror("No Algorithms Selected", "Please select at least one algorithm to run the benchmark.")
