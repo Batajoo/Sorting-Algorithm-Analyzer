@@ -1,12 +1,13 @@
+import csv
 import tkinter as tk
-from tkinter import messagebox, ttk
+from tkinter import filedialog, messagebox, ttk
 
 from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg, NavigationToolbar2Tk
 from matplotlib.figure import Figure
 
 from src.graph import plot_graph
 from src.sorting_algorithms import bubbleSort, insertionSort, selectionSort, heapSort, mergeSortWithTimer, quickSortWithTimer
-from src.randomArrayGenerator import randomArrayGenerator
+from src.randomArrayGenerator import generateArray
 
 
 class AnalyzeTab(ttk.Frame):
@@ -37,6 +38,8 @@ class AnalyzeTab(ttk.Frame):
         self.scrollBarStatus = tk.IntVar()
         self.individualCanvasGraphsList = []
         self.graphWindowList = []
+        self.arrayType = tk.StringVar(value="random")
+        self.lastResults = None  # (sizeList, algoNameList, timesList) from the latest benchmark
         self.create_widgets()
 
 
@@ -47,12 +50,27 @@ class AnalyzeTab(ttk.Frame):
         inputRow = ttk.Frame(controls)
         inputRow.grid(row=0, column=0, columnspan=6, sticky=tk.W)
         ttk.Label(inputRow, text="Input Sizes (comma-separated):").grid(row=0, column=0, sticky=tk.W, padx=5, pady=5)
-        self.input_size_entry = ttk.Entry(inputRow)
+        self.input_size_entry = ttk.Entry(inputRow, width=60)
         self.input_size_entry.grid(row=0, column=1, sticky=tk.W, padx=5, pady=5)
         self.input_size_entry.insert(0, ','.join(map(str, AnalyzeTab.DEFAULT_INPUT_SIZES)))  
 
         selectAlgorithmsRow = ttk.LabelFrame(controls, text="Select Algorithms", padding=10)
         selectAlgorithmsRow.grid(row=1, column=0, columnspan=6, sticky=tk.W)
+
+        # Right side of the controls: array type and graph options stacked
+        rightOptions = ttk.Frame(controls)
+        rightOptions.grid(row=0, column=6, rowspan=3, sticky=tk.NE, padx=5)
+        controls.columnconfigure(6, weight=1)
+
+        arrayTypeLabelFrame = ttk.LabelFrame(rightOptions, text="Array Type", padding=10)
+        arrayTypeLabelFrame.pack(fill=tk.X, padx=5, pady=5)
+        self.randomArrayRadioButton = ttk.Radiobutton(arrayTypeLabelFrame, text="Random", variable=self.arrayType, value="random")
+        self.sortedArrayRadioButton = ttk.Radiobutton(arrayTypeLabelFrame, text="Sorted", variable=self.arrayType, value="sorted")
+        self.reversedArrayRadioButton = ttk.Radiobutton(arrayTypeLabelFrame, text="Reversed", variable=self.arrayType, value="reversed")
+        self.randomArrayRadioButton.grid(row=0, column=0, sticky=tk.W, padx=5, pady=5)
+        self.sortedArrayRadioButton.grid(row=0, column=1, sticky=tk.W, padx=5, pady=5)
+        self.reversedArrayRadioButton.grid(row=0, column=2, sticky=tk.W, padx=5, pady=5)
+        
 
         self.bubbleSortCheckButton = ttk.Checkbutton(selectAlgorithmsRow, text="Bubble Sort", variable=self.algorthms["Bubble Sort"]["state"], onvalue=1, offvalue=0)
         self.insertionSortCheckButton = ttk.Checkbutton(selectAlgorithmsRow, text="Insertion Sort", variable=self.algorthms["Insertion Sort"]["state"], onvalue=1, offvalue=0)
@@ -68,12 +86,13 @@ class AnalyzeTab(ttk.Frame):
         self.mergeSortCheckButton.grid(row=1, column=4, sticky=tk.W, padx=5, pady=5)
         self.quickSortCheckButton.grid(row=1, column=5, sticky=tk.W, padx=5, pady=5)
 
-        graphOptions = ttk.LabelFrame(controls, text="Graph Options", padding=10)
-        graphOptions.grid(row=2, column=0, columnspan=6, sticky=tk.EW, padx=5, pady=5)
+        graphOptions = ttk.LabelFrame(rightOptions, text="Graph Options", padding=10)
+        graphOptions.pack(fill=tk.X, padx=5, pady=5)
         self.showIndividualGraphsCheckButton = ttk.Checkbutton(graphOptions, text="Show Individual Graphs", variable=self.scrollBarStatus, onvalue=1, offvalue=0)
         self.showIndividualGraphsCheckButton.pack(fill=tk.X, padx=5, pady=5)
+        ttk.Button(graphOptions, text="Export Table (CSV)", command=self.export_results).pack(fill=tk.X, padx=5, pady=5)
 
-        ttk.Button(controls, text="Start Benchmark", command=self.run_benchmark).grid(row=3, column=0, columnspan=6, pady=10)
+        ttk.Button(controls, text="Start Benchmark", command=self.run_benchmark).grid(row=2, column=0, columnspan=6, pady=10)
         
         
         # Graph Area
@@ -137,11 +156,8 @@ class AnalyzeTab(ttk.Frame):
                 
                 algoTimes = []
                 for n in sizeList:
-                    minTimesListOfFiveRound = float('inf')
-                    for _ in range(3):
-                        times = algo["algoFunc"](randomArrayGenerator(n))
-                        minTimesListOfFiveRound = min(minTimesListOfFiveRound, times)
-                    algoTimes.append(minTimesListOfFiveRound)
+                    times = algo["algoFunc"](generateArray(n, self.arrayType.get()))
+                    algoTimes.append(times)
                 timesList.append(algoTimes)
 
             # check if any algorithms were selected or not: if not selected then show an error message
@@ -153,6 +169,7 @@ class AnalyzeTab(ttk.Frame):
 
             # Plot the main graph which is placed on the left
             plot_graph(self.fig, self.canvas, algoNameList, sizeList, timesList, "Sorting Algorithm Performance")
+            self.lastResults = (sizeList, algoNameList, timesList)
 
             # Check if the show individual graphs option is enabled: if enabled then plot the individual graphs
             if self.scrollBarStatus.get():
@@ -176,3 +193,22 @@ class AnalyzeTab(ttk.Frame):
             
         except Exception as e:
             messagebox.showerror("Error", f"An error occurred while running the benchmark: {e}")
+
+    # Export the latest benchmark as a table: one row per input size, one column per algorithm
+    def export_results(self):
+        if not self.lastResults:
+            messagebox.showerror("No Results", "Please run the benchmark before exporting.")
+            return
+
+        filePath = filedialog.asksaveasfilename(defaultextension=".csv", filetypes=[("CSV files", "*.csv")], initialfile="benchmark_results.csv")
+        if not filePath:
+            return
+
+        sizeList, algoNameList, timesList = self.lastResults
+        with open(filePath, "w", newline="") as file:
+            writer = csv.writer(file)
+            writer.writerow(["Input Size (n)"] + [f"{name} (ms)" for name in algoNameList])
+            for i, n in enumerate(sizeList):
+                writer.writerow([n] + [f"{times[i]:.4f}" for times in timesList])
+
+        messagebox.showinfo("Export Complete", f"Results saved to {filePath}")

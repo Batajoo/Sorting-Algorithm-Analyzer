@@ -60,6 +60,7 @@ def mergeSortWithTimer(arr):
 
 
 def partition(array, low, high):
+    array[(low + high) // 2], array[high] = array[high], array[(low + high) // 2]
     pivot = array[high]
     i = low - 1
     for j in range(low, high):

@@ -28,7 +28,7 @@ def gui():
     notebook.add(analyze_tab, text="Analyze and Graph")
     notebook.add(pivot_analysis_tab, text="Pivot Analysis (Coming Soon)")
     notebook.add(single_array_analysis_tab, text="Single Array Analysis (Coming Soon)")
-    notebook.select(analyze_tab)
+    notebook.select(pivot_analysis_tab)
 
 
     root.protocol("WM_DELETE_WINDOW", lambda: on_close(root))
