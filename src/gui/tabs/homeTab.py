@@ -31,8 +31,7 @@ class HomeTab(ttk.Frame):
         navigation_font = ("Helvetica", 18, "bold")
         ttk.Style().configure("Nav.TButton", font=navigation_font)
         analyzeAndGraphButton = ttk.Button(self.NavigationLabelFrame, text="Analyze and Graph", style="Nav.TButton", command=lambda: self.parent.select(self.parent.tabs()[1]))
-        pivotAnalysisButton = ttk.Button(self.NavigationLabelFrame, text="Pivot Analysis", style="Nav.TButton", command=lambda: self.parent.select(self.parent.tabs()[2]))
-        pivotAnalysisButton.pack(side=tk.LEFT, padx=5)
-        singleArrayAnalysisButton = ttk.Button(self.NavigationLabelFrame, text="Single Array Analysis", style="Nav.TButton", command=lambda: self.parent.select(self.parent.tabs()[3]))
+        
+        singleArrayAnalysisButton = ttk.Button(self.NavigationLabelFrame, text="Single Array Analysis", style="Nav.TButton", command=lambda: self.parent.select(self.parent.tabs()[2]))
         singleArrayAnalysisButton.pack(side=tk.LEFT, padx=5)
         analyzeAndGraphButton.pack(side=tk.LEFT, padx=5)

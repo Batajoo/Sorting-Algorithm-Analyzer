@@ -13,10 +13,11 @@ Command to run the application:
 
 
 For developer mode:
-    .venv/bin/watchmedo auto-restart \                       
+    
+    .venv/bin/watchmedo auto-restart \
     --patterns="*.py" \
     --recursive \
     --ignore-patterns="*/__pycache__/*" \
     --debounce-interval=1 \
-    -- .venv/bin/python -m src.main 
+    -- .venv/bin/python -m src.main
 

@@ -112,7 +112,7 @@ class AnalyzeTab(ttk.Frame):
         self.showIndividualGraphsCheckButton.pack(fill=tk.X, padx=5, pady=5)
         ttk.Button(graphOptions, text="Export Table (CSV)", command=self.export_results).pack(fill=tk.X, padx=5, pady=5)
 
-        ttk.Button(controls, text="Start Benchmark", command=self.run_benchmark).grid(row=2, column=0, columnspan=6, pady=10)
+        ttk.Button(controls, text="Start Benchmark", command=self.run_benchmark).grid(row=3, column=0, columnspan=6, pady=10)
         
         
         # Graph Area
