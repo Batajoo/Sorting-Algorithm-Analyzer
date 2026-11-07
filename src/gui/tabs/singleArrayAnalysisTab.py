@@ -40,6 +40,9 @@ class SingleArrayAnalysisTab(ttk.Frame):
 
 
     def create_widgets(self):
+        # Back button at the top: self.master is the notebook, and the Home tab is tab 0
+        ttk.Button(self, text="← Back to Home", command=lambda: self.master.select(0)).pack(side=tk.TOP, anchor=tk.W, padx=10, pady=(10, 0))
+
         # Left Frame for input and buttons
         inputFrame = ttk.LabelFrame(self, text="Controls", padding=10)
         inputFrame.pack(fill=tk.Y, padx=10, pady=10, side=tk.LEFT)

@@ -57,6 +57,9 @@ class AnalyzeTab(ttk.Frame):
         style.layout("Card.TLabelframe", [("Card.border", {"sticky": "nswe"})])
         style.configure("Card.TLabelframe", bordercolor="#7a7a7a", lightcolor="#7a7a7a", darkcolor="#7a7a7a", relief="solid", borderwidth=1)
 
+        # Back button at the top: self.master is the notebook, and the Home tab is tab 0
+        ttk.Button(self, text="← Back to Home", command=lambda: self.master.select(0)).pack(anchor=tk.W, padx=10, pady=(10, 0))
+
         controls = ttk.LabelFrame(self, text="Benchmark Controls", padding=10, style="Card.TLabelframe")
         controls.pack(fill=tk.X, padx=10, pady=10)
 
@@ -112,7 +115,11 @@ class AnalyzeTab(ttk.Frame):
         self.showIndividualGraphsCheckButton.pack(fill=tk.X, padx=5, pady=5)
         ttk.Button(graphOptions, text="Export Table (CSV)", command=self.export_results).pack(fill=tk.X, padx=5, pady=5)
 
-        ttk.Button(controls, text="Start Benchmark", command=self.run_benchmark).grid(row=3, column=0, columnspan=6, pady=10)
+        ttk.Button(controls, text="Start Benchmark", command=self.run_benchmark).grid(row=3, column=0, columnspan=6, pady=(10, 2))
+
+        # Shows which algorithm is running, e.g. "Running Bubble Sort (1/6) on size 100..."
+        self.statusText = tk.StringVar(value="")
+        ttk.Label(controls, textvariable=self.statusText).grid(row=4, column=0, columnspan=6)
         
         
         # Graph Area
@@ -190,11 +197,13 @@ class AnalyzeTab(ttk.Frame):
                     runList.append((algo_name, algo["algoFunc"]))
 
             timesList, algoNameList = [], []
-            for algo_name, algoFunc in runList:
+            for index, (algo_name, algoFunc) in enumerate(runList, start=1):
                 algoNameList.append(algo_name)
 
                 algoTimes = []
                 for n in sizeList:
+                    self.statusText.set(f"Running {algo_name} ({index}/{len(runList)}) on size {n}...")
+                    self.update_idletasks()  # redraw the window so the status text shows before the sort starts
                     times = algoFunc(generateArray(n, self.arrayType.get()))
                     algoTimes.append(times)
                 timesList.append(algoTimes)
@@ -209,6 +218,7 @@ class AnalyzeTab(ttk.Frame):
             # Plot the main graph which is placed on the left
             plot_graph(self.fig, self.canvas, algoNameList, sizeList, timesList, "Sorting Algorithm Performance")
             self.lastResults = (sizeList, algoNameList, timesList)
+            self.statusText.set("Done.")
 
             # Check if the show individual graphs option is enabled: if enabled then plot the individual graphs
             if self.scrollBarStatus.get():

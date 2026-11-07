@@ -11,7 +11,7 @@ def on_close(root):
 
 def gui():
     root = tk.Tk()
-    root.geometry("1200x800")
+    root.geometry("1300x800")
     root.title("Sorting Algorithm Analyzer and Visualizer")
 
     # Create the tab container
@@ -23,9 +23,9 @@ def gui():
     single_array_analysis_tab = SingleArrayAnalysisTab(notebook)
 
     notebook.add(home_tab, text="Home")
-    notebook.add(analyze_tab, text="Analyze and Graph")
     notebook.add(single_array_analysis_tab, text="Single Array Analysis")
-    notebook.select(single_array_analysis_tab)
+    notebook.add(analyze_tab, text="Analyze and Graph")
+    notebook.select(home_tab)
 
 
     root.protocol("WM_DELETE_WINDOW", lambda: on_close(root))
