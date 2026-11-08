@@ -1,8 +1,13 @@
 import tkinter as tk
 from tkinter import messagebox, ttk
 
-from src.sorting_algorithms import bubbleSort, insertionSort, selectionSort, heapSort, mergeSortWithTimer, quickSortWithTimer
-from src.randomArrayGenerator import generateArray
+from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg, NavigationToolbar2Tk
+from matplotlib.figure import Figure
+
+from src.gui.graph import plot_bar_graph
+from src.sortingAlgorithms import bubbleSort, insertionSort, selectionSort, heapSort, mergeSortWithTimer
+from src.sortingAlgorithms import quickSortLastPivotWithTimer, quickSortMedianOfThreeWithTimer
+from src.inputArrayGenerator import generateArray
 
 class SingleArrayAnalysisTab(ttk.Frame):
     def __init__(self, parent):
@@ -27,14 +32,17 @@ class SingleArrayAnalysisTab(ttk.Frame):
                          "algoFunc":mergeSortWithTimer,
                          "state": tk.IntVar()},
                     "Quick Sort": {
-                         "algoFunc":quickSortWithTimer,
+                         "algoFunc":None,  # quick sort runs one function per checked pivot, see self.quickSortFunctions
                          "state": tk.IntVar()},
                 }
         self.pivotTypes = {
-                    "First": tk.IntVar(),
-                    "Last": tk.IntVar(),
-                    "Middle": tk.IntVar(value=1),
-                    "Random": tk.IntVar(),
+                    "Regular (Last)": tk.IntVar(),
+                    "Median of Three": tk.IntVar(value=1),
+                }
+        # The quick sort function to run for each pivot type
+        self.quickSortFunctions = {
+                    "Regular (Last)": quickSortLastPivotWithTimer,
+                    "Median of Three": quickSortMedianOfThreeWithTimer,
                 }
         self.create_widgets()
 
@@ -86,7 +94,7 @@ class SingleArrayAnalysisTab(ttk.Frame):
         self.analyzeButton = ttk.Button(inputFrame, text="Analyze Array", command=self.analyze_array)
         self.analyzeButton.pack(fill=tk.X, padx=5, pady=(10, 2))
 
-        # Shows which algorithm is running, e.g. "Running Bubble Sort (1/6)..."
+        # Shows "Running..." while sorting and "Done." when finished
         self.statusText = tk.StringVar(value="")
         ttk.Label(inputFrame, textvariable=self.statusText).pack(anchor=tk.W, padx=5)
 
@@ -115,6 +123,13 @@ class SingleArrayAnalysisTab(ttk.Frame):
         ttk.Label(previewFrame, text="Sorted Array (First 10):", font=("Helvetica", 13, "bold")).pack(anchor=tk.W, pady=(0, 5))
         self.sortedArrayPreview = tk.StringVar(value="")
         ttk.Entry(previewFrame, textvariable=self.sortedArrayPreview, state="readonly", font=("Helvetica", 13)).pack(fill=tk.X, ipady=6)
+
+        # Bar graph of the selected algorithms' times, all in one graph
+        ttk.Label(previewFrame, text="Time Comparison:", font=("Helvetica", 13, "bold")).pack(anchor=tk.W, pady=(15, 5))
+        self.barFig = Figure(figsize=(5, 4))
+        self.barCanvas = FigureCanvasTkAgg(self.barFig, master=previewFrame)
+        NavigationToolbar2Tk(self.barCanvas, previewFrame)
+        self.barCanvas.get_tk_widget().pack(fill=tk.BOTH, expand=True)
 
 
     def toggle_input(self):
@@ -170,7 +185,7 @@ class SingleArrayAnalysisTab(ttk.Frame):
             if algo_name == "Quick Sort":
                 for pivot, pivotVar in self.pivotTypes.items():
                     if pivotVar.get():
-                        runList.append((f"Quick Sort ({pivot})", lambda arr, p=pivot.lower(): quickSortWithTimer(arr, p)))
+                        runList.append((f"Quick Sort - {pivot}", self.quickSortFunctions[pivot]))
             else:
                 runList.append((algo_name, algo["algoFunc"]))
 
@@ -187,10 +202,10 @@ class SingleArrayAnalysisTab(ttk.Frame):
         self.sortedArrayPreview.set("")
 
         # Run every algorithm on its own copy of the same array
+        self.statusText.set("Running...")
+        self.update_idletasks()  # redraw the window so the status text shows before sorting starts
         results = []
-        for index, (algo_name, algoFunc) in enumerate(runList, start=1):
-            self.statusText.set(f"Running {algo_name} ({index}/{len(runList)})...")
-            self.update_idletasks()  # redraw the window so the status text shows before the sort starts
+        for algo_name, algoFunc in runList:
             timeMs = algoFunc(list(array))
             results.append((algo_name, timeMs))
 
@@ -198,6 +213,11 @@ class SingleArrayAnalysisTab(ttk.Frame):
         results.sort(key=lambda result: result[1])
         for algo_name, timeMs in results:
             self.resultsTable.insert("", tk.END, values=(algo_name, f"{timeMs:.7f}"))
+
+        # Draw the bar graph (fastest at the top, same order as the table)
+        algoNameList = [algo_name for algo_name, timeMs in results]
+        timesList = [timeMs for algo_name, timeMs in results]
+        plot_bar_graph(self.barFig, self.barCanvas, algoNameList, timesList, f"Sorting Time for {len(array)} Elements")
 
         # Show the first 10 numbers of the sorted array
         sortedArray = sorted(array)

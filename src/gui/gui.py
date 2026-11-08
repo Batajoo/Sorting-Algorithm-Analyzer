@@ -1,6 +1,6 @@
 import tkinter as tk
 from tkinter import ttk
-from src.gui.tabs.algorithmAnalyzerTab import AnalyzeTab
+from src.gui.tabs.multiArrayAnalysisTab import MultiArrayAnalysisTab
 from src.gui.tabs.singleArrayAnalysisTab import SingleArrayAnalysisTab
 from src.gui.tabs.homeTab import HomeTab
 
@@ -19,12 +19,12 @@ def gui():
     notebook.pack(fill=tk.BOTH, expand=True)
 
     home_tab = HomeTab(notebook)
-    analyze_tab = AnalyzeTab(notebook)
+    multi_array_analysis_tab = MultiArrayAnalysisTab(notebook)
     single_array_analysis_tab = SingleArrayAnalysisTab(notebook)
 
     notebook.add(home_tab, text="Home")
     notebook.add(single_array_analysis_tab, text="Single Array Analysis")
-    notebook.add(analyze_tab, text="Analyze and Graph")
+    notebook.add(multi_array_analysis_tab, text="Multi-Array Analysis")
     notebook.select(home_tab)
 
 

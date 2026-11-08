@@ -15,13 +15,13 @@ TAB_CARDS = [
         "features": [
             "Random or comma-separated manual input",
             "6 algorithms timed on the same array",
-            "First, Last, Middle & Random pivots",
+            "Regular (Last) & Median of Three quick sort",
             "Results ranked fastest to slowest (ms)",
             "Preview of the sorted output",
         ],
     },
     {
-        "title": "Analyze and Graph",
+        "title": "Multi-Array Analysis",
         "description": "Benchmark across many input sizes and plot how time grows.",
         "howToUse": [
             "Enter Input Sizes separated by commas.",
@@ -46,7 +46,8 @@ COMPLEXITY_TABLE = [
     ("Selection Sort", "O(n²)", "O(n²)", "O(n²)"),
     ("Heap Sort", "O(n log n)", "O(n log n)", "O(n log n)"),
     ("Merge Sort", "O(n log n)", "O(n log n)", "O(n log n)"),
-    ("Quick Sort", "O(n log n)", "O(n log n)", "O(n²)"),
+    ("Quick Sort (regular)", "O(n log n)", "O(n log n)", "O(n²)"),
+    ("Quick Sort (median-of-three)", "O(n log n)", "O(n log n)", "O(n²), rarely"),
 ]
 
 

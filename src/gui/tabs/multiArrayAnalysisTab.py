@@ -5,13 +5,14 @@ from tkinter import filedialog, messagebox, ttk
 from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg, NavigationToolbar2Tk
 from matplotlib.figure import Figure
 
-from src.graph import plot_graph
-from src.sorting_algorithms import bubbleSort, insertionSort, selectionSort, heapSort, mergeSortWithTimer, quickSortWithTimer
-from src.randomArrayGenerator import generateArray
+from src.gui.graph import plot_graph
+from src.sortingAlgorithms import bubbleSort, insertionSort, selectionSort, heapSort, mergeSortWithTimer
+from src.sortingAlgorithms import quickSortLastPivotWithTimer, quickSortMedianOfThreeWithTimer
+from src.inputArrayGenerator import generateArray
 
 
-class AnalyzeTab(ttk.Frame):
-    DEFAULT_INPUT_SIZES = [10, 50, 100, 250, 350, 500, 750, 1000, 1250, 1750, 2000, 3450, 3790, 4100, 4800, 6400]
+class MultiArrayAnalysisTab(ttk.Frame):
+    DEFAULT_INPUT_SIZES = [0,100,150,300,450,600,800,1000,1200,1500,1800,2100,2500,3000,3500,4000,4500,5000,6000,7000,8000,9000,10000]
 
     def __init__(self, parent):
         super().__init__(parent)
@@ -32,7 +33,7 @@ class AnalyzeTab(ttk.Frame):
                  "algoFunc":mergeSortWithTimer,
                  "state": tk.IntVar()},
             "Quick Sort": {
-                 "algoFunc":quickSortWithTimer,
+                 "algoFunc":None,  # quick sort runs one function per checked pivot, see self.quickSortFunctions
                  "state": tk.IntVar()},
         }
         self.scrollBarStatus = tk.IntVar()
@@ -41,10 +42,13 @@ class AnalyzeTab(ttk.Frame):
         self.arrayType = tk.StringVar(value="random")
         self.lastResults = None  # (sizeList, algoNameList, timesList) from the latest benchmark
         self.pivotTypes = {
-            "First": tk.IntVar(),
-            "Last": tk.IntVar(),
-            "Middle": tk.IntVar(value=1),
-            "Random": tk.IntVar(),
+            "Regular (Last)": tk.IntVar(),
+            "Median of Three": tk.IntVar(value=1),
+        }
+        # The quick sort function to run for each pivot type
+        self.quickSortFunctions = {
+            "Regular (Last)": quickSortLastPivotWithTimer,
+            "Median of Three": quickSortMedianOfThreeWithTimer,
         }
         self.create_widgets()
 
@@ -68,7 +72,7 @@ class AnalyzeTab(ttk.Frame):
         ttk.Label(inputRow, text="Input Sizes (comma-separated):").grid(row=0, column=0, sticky=tk.W, padx=5, pady=5)
         self.input_size_entry = ttk.Entry(inputRow, width=60)
         self.input_size_entry.grid(row=0, column=1, sticky=tk.W, padx=5, pady=5)
-        self.input_size_entry.insert(0, ','.join(map(str, AnalyzeTab.DEFAULT_INPUT_SIZES)))  
+        self.input_size_entry.insert(0, ','.join(map(str, MultiArrayAnalysisTab.DEFAULT_INPUT_SIZES)))  
 
         selectAlgorithmsRow = ttk.LabelFrame(controls, text="Select Algorithms", padding=10, style="Card.TLabelframe")
         selectAlgorithmsRow.grid(row=1, column=0, columnspan=6, sticky=tk.W)
@@ -117,7 +121,7 @@ class AnalyzeTab(ttk.Frame):
 
         ttk.Button(controls, text="Start Benchmark", command=self.run_benchmark).grid(row=3, column=0, columnspan=6, pady=(10, 2))
 
-        # Shows which algorithm is running, e.g. "Running Bubble Sort (1/6) on size 100..."
+        # Shows "Running..." while sorting and "Done." when finished
         self.statusText = tk.StringVar(value="")
         ttk.Label(controls, textvariable=self.statusText).grid(row=4, column=0, columnspan=6)
         
@@ -192,18 +196,18 @@ class AnalyzeTab(ttk.Frame):
                         messagebox.showerror("No Pivot Selected", "Please select at least one pivot type for Quick Sort.")
                         return
                     for pivot in selectedPivots:
-                        runList.append((f"Quick Sort ({pivot})", lambda arr, p=pivot.lower(): quickSortWithTimer(arr, p)))
+                        runList.append((f"Quick Sort - {pivot}", self.quickSortFunctions[pivot]))
                 else:
                     runList.append((algo_name, algo["algoFunc"]))
 
+            self.statusText.set("Running...")
+            self.update_idletasks()  # redraw the window so the status text shows before sorting starts
             timesList, algoNameList = [], []
-            for index, (algo_name, algoFunc) in enumerate(runList, start=1):
+            for algo_name, algoFunc in runList:
                 algoNameList.append(algo_name)
 
                 algoTimes = []
                 for n in sizeList:
-                    self.statusText.set(f"Running {algo_name} ({index}/{len(runList)}) on size {n}...")
-                    self.update_idletasks()  # redraw the window so the status text shows before the sort starts
                     times = algoFunc(generateArray(n, self.arrayType.get()))
                     algoTimes.append(times)
                 timesList.append(algoTimes)
