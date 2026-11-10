@@ -47,7 +47,8 @@ def mergeSortAlgo(arr):
 # Merge sort with timer
 def mergeSortWithTimer(arr):
     start = time.perf_counter()
-    mergeSortAlgo(arr)
+    # copies the sorted array back to the original array
+    arr[:] = mergeSortAlgo(arr)
     end = time.perf_counter()
     return (end - start) * 1000
 
